@@ -12,12 +12,16 @@ class HorizontalCardPager extends StatefulWidget {
   final PageSelectedCallback? onSelectedItem;
   // Set initial index
   final int initialPage;
+  final double? cardMaxWidth;
+  final double? cardMaxHeight;
 
   HorizontalCardPager(
       {this.items,
       this.onPageChanged,
       this.initialPage = 2,
-      this.onSelectedItem});
+      this.onSelectedItem,
+      this.cardMaxWidth,
+      this.cardMaxHeight});
 
   @override
   _HorizontalCardPagerState createState() => _HorizontalCardPagerState();
@@ -52,8 +56,8 @@ class _HorizontalCardPagerState extends State<HorizontalCardPager> {
       double viewWidth = constraints.maxWidth;
       double viewHeight = viewWidth / 5.0;
 
-      double cardMaxWidth = viewHeight;
-      double cardMaxHeight = cardMaxWidth;
+      double cardMaxWidth = widget.cardMaxWidth ?? viewHeight;
+      double cardMaxHeight = widget.cardMaxHeight ?? cardMaxWidth;
 
       return GestureDetector(
           onHorizontalDragEnd: (details) {
@@ -68,19 +72,17 @@ class _HorizontalCardPagerState extends State<HorizontalCardPager> {
             }
 
             if ((_currentPosition! - _currentPosition!.floor()).abs() <= 0.15) {
-              int selectedIndex = _onTapUp(
-                  context, viewHeight, viewWidth, _currentPosition, details);
+              int selectedIndex =
+                  _onTapUp(context, viewHeight, viewWidth, _currentPosition, details);
 
               if (selectedIndex == 2) {
                 if (widget.onSelectedItem != null) {
-                  Future(
-                      () => widget.onSelectedItem!(_currentPosition!.round()));
+                  Future(() => widget.onSelectedItem!(_currentPosition!.round()));
                 }
               } else if (selectedIndex >= 0) {
                 int goToPage = _currentPosition!.toInt() + selectedIndex - 2;
                 _controller!.animateToPage(goToPage,
-                    duration: Duration(milliseconds: 300),
-                    curve: Curves.easeInOutExpo);
+                    duration: Duration(milliseconds: 300), curve: Curves.easeInOutExpo);
               }
             }
           },
@@ -103,8 +105,7 @@ class _HorizontalCardPagerState extends State<HorizontalCardPager> {
 
     for (int i = 0; i < 5; i++) {
       double cardWidth = _getCardSize(cardMaxWidth, i, 2.0);
-      double left =
-          _getStartPosition(cardWidth, cardMaxWidth, viewWidth, i, 2.0);
+      double left = _getStartPosition(cardWidth, cardMaxWidth, viewWidth, i, 2.0);
 
       if (left <= dx && dx <= left + cardWidth) {
         return i;
@@ -156,19 +157,18 @@ class _CardListWidgetState extends State<CardListWidget> {
 
     for (int i = 0; i < widget.items!.length; i++) {
       double cardWidth = _getCardSize(widget.cardMaxWidth, i, selectedIndex!);
-      double cardHeight = cardWidth;
+      double cardHeight = _getCardHeight(widget.cardMaxHeight, i, selectedIndex!);
 
       Widget card = Positioned.directional(
           textDirection: TextDirection.ltr,
           top: _getTopPositon(cardHeight, widget.cardMaxHeight!),
-          start: _getStartPosition(cardWidth, widget.cardMaxWidth,
-              widget.viewWidth!, i, selectedIndex!),
+          start: _getStartPosition(
+              cardWidth, widget.cardMaxWidth, widget.viewWidth!, i, selectedIndex!),
           child: Opacity(
             opacity: _getOpacity(i),
             child: Container(
               child: Center(
-                child: widget.items![i]
-                    .buildWidget((i.toDouble() - selectedIndex!).abs()),
+                child: widget.items![i].buildWidget((i.toDouble() - selectedIndex!).abs()),
               ),
               width: cardWidth,
               height: cardHeight,
@@ -217,8 +217,8 @@ double _getTopPositon(double cardHeigth, double viewHeight) {
   return (viewHeight - cardHeigth) / 2;
 }
 
-double _getStartPosition(double cardWidth, double? cardMaxWidth,
-    double viewWidth, int cardIndex, double selectedIndex) {
+double _getStartPosition(
+    double cardWidth, double? cardMaxWidth, double viewWidth, int cardIndex, double selectedIndex) {
   double diff = (selectedIndex - cardIndex);
   double diffAbs = diff.abs();
 
@@ -258,19 +258,30 @@ double _getCardSize(double? cardMaxWidth, int cardIndex, double selectedIndex) {
   if (diff >= 0.0 && diff < 1.0) {
     return cardMaxWidth! - cardMaxWidth * (1 / 5) * ((diff - diff.floor()));
   } else if (diff >= 1.0 && diff < 2.0) {
-    return cardMaxWidth! -
-        cardMaxWidth * (1 / 5) -
-        10 * ((diff - diff.floor()));
+    return cardMaxWidth! - cardMaxWidth * (1 / 5) - 10 * ((diff - diff.floor()));
   } else if (diff >= 2.0 && diff < 3.0) {
-    final size = cardMaxWidth! -
-        cardMaxWidth * (1 / 5) -
-        10 -
-        5 * ((diff - diff.floor()));
+    final size = cardMaxWidth! - cardMaxWidth * (1 / 5) - 10 - 5 * ((diff - diff.floor()));
 
     return size > 0 ? size : 0;
   } else {
     final size = cardMaxWidth! - cardMaxWidth * (1 / 5) - 15;
 
+    return size > 0 ? size : 0;
+  }
+}
+
+double _getCardHeight(double? cardMaxHeight, int cardIndex, double selectedIndex) {
+  double diff = (selectedIndex - cardIndex).abs();
+
+  if (diff >= 0.0 && diff < 1.0) {
+    return cardMaxHeight! - cardMaxHeight * (1 / 5) * (diff - diff.floor());
+  } else if (diff >= 1.0 && diff < 2.0) {
+    return cardMaxHeight! - cardMaxHeight * (1 / 5) - 10 * (diff - diff.floor());
+  } else if (diff >= 2.0 && diff < 3.0) {
+    final size = cardMaxHeight! - cardMaxHeight * (1 / 5) - 10 - 5 * (diff - diff.floor());
+    return size > 0 ? size : 0;
+  } else {
+    final size = cardMaxHeight! - cardMaxHeight * (1 / 5) - 15;
     return size > 0 ? size : 0;
   }
 }
